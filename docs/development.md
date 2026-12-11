@@ -88,8 +88,8 @@ artifact, runs the unit suite once, and reuses that artifact for the deduplicate
 Metabase build pin plus the optional `metabase_compatibility` array in
 `app_versions.json`.
 
-To check a declared compatibility runtime such as v0.64.10, use its official Metabase JAR
-and add `--metabase-version v0.64.10`. This selects only the runtime: the driver
+To check a declared compatibility runtime such as v0.64.11.1, use its official Metabase JAR
+and add `--metabase-version v0.64.11.1`. This selects only the runtime: the driver
 manifest must still match the source build pin in `app_versions.json`, so no JAR relabeling is needed.
 
 The gate verifies the Pinot runtime version against `app_versions.json` (currently
