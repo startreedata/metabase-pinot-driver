@@ -2,5 +2,5 @@
     "pinot": "1.5.1",
     "clojure": "1.12.3.1577",
     "metabase": "v0.65.9",
-    "metabase_compatibility": ["v0.65.9.2", "v0.64.11.1", "v0.63.22.5"]
+    "metabase_compatibility": ["v0.65.9.3", "v0.64.11.2", "v0.63.22.5"]
 }
