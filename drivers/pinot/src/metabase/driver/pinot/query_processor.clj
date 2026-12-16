@@ -545,12 +545,19 @@
 
 (defn- mbql5-stage
   [query]
-  (let [stage (last (:stages query))
+  (let [stages (:stages query)
+        stage (last stages)
+        source-stage (when (< 1 (count stages)) (nth stages (- (count stages) 2)))
         filters (:filters stage)]
     (cond-> (assoc stage :settings (:settings query))
-      (seq filters) (assoc :filter (if (= 1 (count filters))
-                                     (first filters)
-                                     (into [:and {}] filters))))))
+      (and (= :mbql.stage/native (:lib/type source-stage))
+           (:native source-stage))
+      (assoc :source-query {:native (:native source-stage)})
+
+      (seq filters)
+      (assoc :filter (if (= 1 (count filters))
+                       (first filters)
+                       (into [:and {}] filters))))))
 
 (defn mbql->native
   "Transpile an MBQL query into a native form suitable for a Pinot DB."
