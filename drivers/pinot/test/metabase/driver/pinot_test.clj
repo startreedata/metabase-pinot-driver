@@ -228,9 +228,11 @@
              ["present optional" "SELECT 1 [[WHERE state = {{value}}]]"
               [{:name "value" :display-name "Value" :type :text :default "CA"}] "SELECT 1 WHERE state = 'CA'"]
              ["field filter" "SELECT * FROM orders WHERE {{state}}"
-              [{:name "state" :display-name "State" :type :dimension
-                :field-id 2
-                :widget-type :category :default "CA"}]
+              [(merge {:name "state" :display-name "State" :type :dimension
+                       :widget-type :category :default "CA"}
+                      (if (ns-resolve 'metabase.lib.core '->legacy-MBQL)
+                        {:dimension [:field {:lib/uuid "1d31d178-252e-40f1-ab81-4b61a9c932fa"} 2]}
+                        {:field-id 2}))]
               "SELECT * FROM orders WHERE \"orders\".\"state\" = 'CA'"]]
             contract parameter-contracts]
       (testing (str label " (" (name contract) " contract)")
