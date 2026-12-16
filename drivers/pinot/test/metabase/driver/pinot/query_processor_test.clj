@@ -79,6 +79,19 @@
       (is (= "SELECT \"id\" FROM events WHERE (\"price\" >= 10 AND \"price\" < 20) ORDER BY \"id\" asc LIMIT 5"
              (get-in (qp/mbql->native query) [:query :sql]))))))
 
+(deftest mbql5-contains-filter
+  (with-redefs [qp.store/metadata-provider (:qp.store/metadata-provider redefine-metadata!)
+                lib.metadata/table (:lib.metadata/table redefine-metadata!)
+                lib.metadata/field (:lib.metadata/field redefine-metadata!)]
+    (let [query {:database 1
+                 :lib/type :mbql/query
+                 :stages [{:lib/type :mbql.stage/mbql
+                           :source-table 1
+                           :fields [[:field {} 1]]
+                           :filters [[:contains {} [:field {} 2] "partial"]]}]}]
+      (is (= "SELECT \"id\" FROM events WHERE \"price\" LIKE '%partial%'"
+             (get-in (qp/mbql->native query) [:query :sql]))))))
+
 (deftest mbql5-native-source-stage
   (with-redefs [qp.store/metadata-provider (constantly {})
                 lib.metadata/table (fn [_ _] nil)

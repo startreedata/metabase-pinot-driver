@@ -333,7 +333,9 @@
                     ;; This enables partial string matching with LIKE operator and wildcards
                     :contains (let [[field value] args]
                                 (log/debugf "Processing contains filter - field: %s, value: %s" field value)
-                                (let [search-term (first (clause-arguments value))
+                                (let [search-term (if (sequential? value)
+                                                    (first (clause-arguments value))
+                                                    value)
                                       like-pattern (str "'%" search-term "%'")]
                                   (log/debugf "Contains filter - search-term: %s, like-pattern: %s" search-term like-pattern)
                                   (str (resolve-field field) " LIKE " like-pattern)))
