@@ -1,6 +1,6 @@
 {
     "pinot": "1.5.1",
     "clojure": "1.12.3.1577",
-    "metabase": "v0.65.10",
-    "metabase_compatibility": ["v0.64.12", "v0.63.23"]
+    "metabase": "v0.66.1",
+    "metabase_compatibility": ["v0.65.10", "v0.64.12", "v0.63.23"]
 }
