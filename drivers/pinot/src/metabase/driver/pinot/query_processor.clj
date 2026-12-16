@@ -336,7 +336,7 @@
                                 (let [search-term (if (sequential? value)
                                                     (first (clause-arguments value))
                                                     value)
-                                      like-pattern (str "'%" search-term "%'")]
+                                      like-pattern (sql-string (str "%" search-term "%"))]
                                   (log/debugf "Contains filter - search-term: %s, like-pattern: %s" search-term like-pattern)
                                   (str (resolve-field field) " LIKE " like-pattern)))
                     (do

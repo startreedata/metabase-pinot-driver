@@ -88,8 +88,8 @@
                  :stages [{:lib/type :mbql.stage/mbql
                            :source-table 1
                            :fields [[:field {} 1]]
-                           :filters [[:contains {} [:field {} 2] "partial"]]}]}]
-      (is (= "SELECT \"id\" FROM events WHERE \"price\" LIKE '%partial%'"
+                           :filters [[:contains {} [:field {} 2] "O'Reilly"]]}]}]
+      (is (= "SELECT \"id\" FROM events WHERE \"price\" LIKE '%O''Reilly%'"
              (get-in (qp/mbql->native query) [:query :sql]))))))
 
 (deftest mbql5-native-source-stage
