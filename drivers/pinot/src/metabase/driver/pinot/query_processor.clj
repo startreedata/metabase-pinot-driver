@@ -177,6 +177,20 @@
   [field-name unit]
   (str field-name "__" unit))
 
+(defn- clause-arguments
+  "Return clause arguments for both legacy clauses and MBQL 5 clauses, whose second item is an options map."
+  [clause]
+  (let [args (next clause)]
+    (if (map? (first args))
+      (next args)
+      args)))
+
+(defn- field-id+options
+  [[_ second-value third-value]]
+  (if (map? second-value)
+    [third-value second-value]
+    [second-value third-value]))
+
 (defn- resolve-field
   [field-clause]
   (log/debugf "resolve-field called with field-clause: %s (type: %s)" field-clause (type field-clause))
@@ -220,20 +234,6 @@
    strings, numbers, datetimes, and wrapped MBQL value clauses."
   [value-struct]
   (->rvalue value-struct))
-
-(defn- clause-arguments
-  "Return clause arguments for both legacy clauses and MBQL 5 clauses, whose second item is an options map."
-  [clause]
-  (let [args (next clause)]
-    (if (map? (first args))
-      (next args)
-      args)))
-
-(defn- field-id+options
-  [[_ second-value third-value]]
-  (if (map? second-value)
-    [third-value second-value]
-    [second-value third-value]))
 
 (defmethod ->rvalue :field
   [field-clause]
@@ -413,7 +413,8 @@
   ;; Extract order by fields from the original query and add to pinot-query
   (let [order-by (:order-by original-query)
         order-by-clauses (map (fn [order-clause]
-                                (let [[direction field] (clause-arguments order-clause)
+                                (let [direction (first order-clause)
+                                      field (first (clause-arguments order-clause))
                                       field-name (if (= :aggregation (first field))
                                                    (:expression (aggregation-expression
                                                                  (referenced-aggregation original-query field)))
