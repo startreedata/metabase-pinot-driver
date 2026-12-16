@@ -200,10 +200,11 @@
       ((requiring-resolve 'metabase.query-processor.store/do-with-metadata-provider)
        parameter-metadata
        (fn []
-         (let [inner-query (-> stage
+         (let [->legacy-MBQL (requiring-resolve 'metabase.lib.core/->legacy-MBQL)
+               inner-query (-> stage
                                (dissoc :lib/type :native)
                                (assoc :query (:native stage)
-                                      :template-tags (into {} (map (juxt :name lib/->legacy-MBQL))
+                                      :template-tags (into {} (map (juxt :name ->legacy-MBQL))
                                                            (:template-tags stage))))
                result ((requiring-resolve 'metabase.driver/substitute-native-parameters) :pinot inner-query)]
            (assoc result :native (:query result)))))
