@@ -156,7 +156,8 @@ jobs:
             const percent = computePercent(coverage);
             const coveragePercent = percent !== null ? percent.toFixed(2) : 'N/A';
             
-            const codecovUrl = `https://app.codecov.io/gh/${context.repo.owner}/${context.repo.repo}/commit/${context.sha}?flags=pinot-driver`;
+            const testedSha = context.payload.pull_request?.head?.sha || context.sha;
+            const codecovUrl = `https://app.codecov.io/gh/${context.repo.owner}/${context.repo.repo}/commit/${testedSha}?flags=pinot-driver`;
             const body = `## 📊 Test Coverage Report
             
             **Pinot Driver Coverage**: ${coveragePercent}%
