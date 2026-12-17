@@ -22,6 +22,8 @@ jobs:
     steps:
     - name: Checkout code
       uses: actions/checkout@v6
+      with:
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
     - name: Set up Java 21 for Pinot
       uses: actions/setup-java@v5
@@ -178,6 +180,8 @@ jobs:
     steps:
     - name: Checkout code
       uses: actions/checkout@v6
+      with:
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
     - name: Set up Java 25
       uses: actions/setup-java@v5
@@ -238,6 +242,8 @@ jobs:
     steps:
     - name: Checkout code
       uses: actions/checkout@v6
+      with:
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
     - name: Check release latest selection
       run: python3 -m unittest discover -s scripts -p 'test_release_latest.py'
@@ -270,6 +276,8 @@ jobs:
     steps:
     - name: Checkout repository
       uses: actions/checkout@v6
+      with:
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
     
     - name: Set up Java 25
       uses: actions/setup-java@v5
@@ -344,6 +352,8 @@ jobs:
     steps:
     - name: Checkout code
       uses: actions/checkout@v6
+      with:
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
     - name: Setup Clojure
       uses: DeLaGuardo/setup-clojure@13.6.1
