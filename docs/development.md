@@ -68,7 +68,7 @@ These tests use mocked Pinot responses.
 
 After `make driver`, exercise the JAR in the exact Metabase version pinned in
 `app_versions.json`. Java 25, Python 3.9+, the official Metabase JAR, and a running
-Pinot quickstart with the `baseballStats` table are required:
+Pinot quickstart with the `baseballStats` and `airlineStats` tables are required:
 
 ```bash
 python3 scripts/smoke-test.py \
@@ -79,8 +79,8 @@ python3 scripts/smoke-test.py \
 ```
 
 The command starts a disposable Metabase application, loads the packaged plugin,
-connects to Pinot, syncs its schema, and compares native SQL, MBQL, aggregations,
-and native parameter results with direct Pinot queries. It stops its application
+connects to Pinot, syncs its schema, and compares native SQL, daily buckets, MBQL,
+aggregations, and native parameter results with direct Pinot queries. It stops its application
 and removes its temporary database on exit. Query responses, version information,
 artifact hashes, and logs remain in the output directory. CI runs this gate against
 the pinned Pinot quickstart before reporting compatibility. It builds one driver

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exercise a candidate driver JAR in a requested Metabase runtime against Pinot.
 
-Requires Python 3.9+, Java 25, and a Pinot controller with the baseballStats sample table.
+Requires Python 3.9+, Java 25, and a Pinot controller with baseballStats and airlineStats.
 Uses only Python's standard library. Credentials and the disposable H2 database are
 removed on exit; Metabase logs and query evidence remain in --output-dir.
 """
