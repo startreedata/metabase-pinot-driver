@@ -1,6 +1,6 @@
 info:
   name: Metabase Pinot Driver
-  version: 0.66.1
+  version: 0.66.2
   description: Allows Metabase to connect to Pinot databases.
 driver:
   name: pinot

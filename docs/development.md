@@ -88,17 +88,17 @@ artifact, runs the unit suite once, and reuses that artifact for the deduplicate
 Metabase build pin plus the optional `metabase_compatibility` array in
 `app_versions.json`.
 
-To check a declared compatibility runtime such as v0.65.10.4, use its official Metabase JAR
-and add `--metabase-version v0.65.10.4`. This selects only the runtime: the driver
+To check a declared compatibility runtime such as v0.65.11.1, use its official Metabase JAR
+and add `--metabase-version v0.65.11.1`. This selects only the runtime: the driver
 manifest must still match the source build pin in `app_versions.json`, so no JAR relabeling is needed.
 
 The gate verifies the Pinot runtime version against `app_versions.json` (currently
 1.5.1). To check another concrete release, pass `--pinot-version`, for example
 `--pinot-version 1.5.0` when that release is running at the supplied controller URL.
 
-The driver accepts Metabase's MBQL 5 input through its legacy-query conversion API
-and retains the Pinot SQL compiler. Native parameters use the current stage-based
-hook; execution reads the compiled query from `:qp/compiled`.
+The Pinot SQL compiler handles MBQL 5 stages directly on Metabase 0.66 and
+retains support for legacy queries on earlier runtimes. Native parameters
+use the current stage-based hook and execution reads the compiled query from `:qp/compiled`.
 
 ## Security Scan
 
