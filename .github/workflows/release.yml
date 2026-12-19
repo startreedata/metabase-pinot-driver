@@ -120,17 +120,7 @@ jobs:
       with:
         cli: ${{ steps.validate.outputs.clojure_version }}
 
-    - name: Cache Clojure dependencies
-      uses: actions/cache@v5
-      with:
-        path: |
-          ~/.m2
-          ~/.gitlibs
-          .cpcache
-        key: ${{ runner.os }}-clojure-${{ hashFiles('**/deps.edn') }}
-        restore-keys: |
-          ${{ runner.os }}-clojure-
-
+    # Keep release builds isolated from dependency caches populated by CI.
     - name: Build driver for release
       run: |
         sed -i "s/^  version: .*/  version: $RELEASE_VERSION/" drivers/pinot/resources/metabase-plugin.yaml
