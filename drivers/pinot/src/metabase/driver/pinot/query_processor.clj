@@ -16,7 +16,6 @@
    [clojure.string :as str]
    [metabase.driver.common :as driver.common]
    [metabase.driver.sql.query-processor :as sql.qp]
-   [metabase.lib.convert :as lib.convert]
    [metabase.lib.metadata :as lib.metadata]
    [metabase.query-processor.error-type :as qp.error-type]
    [metabase.query-processor.store :as qp.store]
@@ -178,22 +177,36 @@
   [field-name unit]
   (str field-name "__" unit))
 
+(defn- clause-arguments
+  "Return clause arguments for both legacy clauses and MBQL 5 clauses, whose second item is an options map."
+  [clause]
+  (let [args (next clause)]
+    (if (map? (first args))
+      (next args)
+      args)))
+
+(defn- field-id+options
+  [[_ second-value third-value]]
+  (if (map? second-value)
+    [third-value second-value]
+    [second-value third-value]))
+
 (defn- resolve-field
   [field-clause]
   (log/debugf "resolve-field called with field-clause: %s (type: %s)" field-clause (type field-clause))
   (if (and (sequential? field-clause) (>= (count field-clause) 2))
-    (let [[op & args] field-clause]
+    (let [op (first field-clause)]
       (cond
         ;; Handle function calls like [:lower [:field ...]] for case-insensitive search
         ;; This is used by search box filters to enable case-insensitive LIKE operations
         (= op :lower)
-        (let [inner-field (first args)]
+        (let [inner-field (first (clause-arguments field-clause))]
           (log/debugf "Processing lower function on field: %s" inner-field)
           (str "LOWER(" (resolve-field inner-field) ")"))
-        
+
         ;; Handle regular field references
         :else
-        (let [[_ field-id options] field-clause
+        (let [[field-id options] (field-id+options field-clause)
               field-info (field-metadata field-id)
               field-name (resolve-field-name field-id options)
               resolved-field (if-let [unit (temporal-unit options)]
@@ -207,12 +220,12 @@
 
 (defn- resolve-select-field
   [field-clause]
-  (let [field-expression (resolve-field field-clause)]
+  (let [field-expression (resolve-field field-clause)
+        [field-id options] (field-id+options field-clause)]
     (if (and (sequential? field-clause)
              (= :field (first field-clause))
-             (temporal-unit (nth field-clause 2 nil)))
-      (let [[_ field-id options] field-clause
-            field-name (resolve-field-name field-id options)]
+             (temporal-unit options))
+      (let [field-name (resolve-field-name field-id options)]
         (str field-expression " AS " (quote-identifier (temporal-alias field-name (temporal-unit options)))))
       field-expression)))
 
@@ -223,30 +236,34 @@
   (->rvalue value-struct))
 
 (defmethod ->rvalue :field
-  [[_ id-or-name]]
-  (if (integer? id-or-name)
-    (:name (field-metadata id-or-name))
-    id-or-name))
+  [field-clause]
+  (let [[id-or-name] (field-id+options field-clause)]
+    (if (integer? id-or-name)
+      (:name (field-metadata id-or-name))
+      id-or-name)))
 
 (defmethod ->rvalue :absolute-datetime
-  [[_ t unit]]
-  (u.date/format
-   (if (= unit :default)
-     t
-     (truncate t unit))))
+  [clause]
+  (let [[t unit] (clause-arguments clause)]
+    (u.date/format
+     (if (= unit :default)
+       t
+       (truncate t unit)))))
 
 ;; TODO - not 100% sure how to handle times here, just treating it exactly like a date will have to do for now
 (defmethod ->rvalue :time
-  [[_ t unit]]
-  (u.date/format (truncate t unit)))
+  [clause]
+  (let [[t unit] (clause-arguments clause)]
+    (u.date/format (truncate t unit))))
 
 (defmethod ->rvalue :relative-datetime
-  [[_ amount unit]]
-  (u.date/format (truncate (u.date/add unit amount) unit)))
+  [clause]
+  (let [[amount unit] (clause-arguments clause)]
+    (u.date/format (truncate (u.date/add unit amount) unit))))
 
 (defmethod ->rvalue :value
-  [[_ value]]
-  (->rvalue value))
+  [clause]
+  (->rvalue (first (clause-arguments clause))))
 
 ;;; ---------------------------------------------- handle-source-table -----------------------------------------------
 
@@ -279,7 +296,8 @@
     (letfn [(filter-clause [filter]
               (log/debugf "filter-clause called with filter: %s (type: %s)" filter (type filter))
               (if (vector? filter)
-                (let [[op & args] filter]
+                (let [op (first filter)
+                      args (clause-arguments filter)]
                   ;; log op and args
                   (log/debugf "Processing filter clause: %s, op: %s, args: %s" filter op args)
                   (case op
@@ -315,8 +333,10 @@
                     ;; This enables partial string matching with LIKE operator and wildcards
                     :contains (let [[field value] args]
                                 (log/debugf "Processing contains filter - field: %s, value: %s" field value)
-                                (let [search-term (second value)
-                                      like-pattern (str "'%" search-term "%'")]
+                                (let [search-term (if (sequential? value)
+                                                    (first (clause-arguments value))
+                                                    value)
+                                      like-pattern (sql-string (str "%" search-term "%"))]
                                   (log/debugf "Contains filter - search-term: %s, like-pattern: %s" search-term like-pattern)
                                   (str (resolve-field field) " LIKE " like-pattern)))
                     (do
@@ -336,8 +356,14 @@
 ;;; ----------------------------------------------- handle-aggregation -----------------------------------------------
 (defn- aggregation-expression
   [aggregation]
-  (let [[agg-func options] (if (#{:aggregation :aggregation-options} (first aggregation))
+  (let [[agg-func options] (cond
+                             (#{:aggregation :aggregation-options} (first aggregation))
                              [(second aggregation) (nth aggregation 2 nil)]
+
+                             (map? (second aggregation))
+                             [(into [(first aggregation)] (nnext aggregation)) (second aggregation)]
+
+                             :else
                              [aggregation nil])
         [agg-type & fields] agg-func
         agg-fields (map resolve-field fields)
@@ -377,14 +403,23 @@
             pinot-query)))
 
 ;;; ------------------------------------------------ handle-order-by -------------------------------------------------
+(defn- referenced-aggregation
+  [original-query field]
+  (let [reference (first (clause-arguments field))]
+    (if (integer? reference)
+      (nth (:aggregation original-query) reference)
+      (some #(when (= reference (:lib/uuid (second %))) %) (:aggregation original-query)))))
+
 (defn- handle-order-by
   [original-query pinot-query]
   ;; Extract order by fields from the original query and add to pinot-query
   (let [order-by (:order-by original-query)
-        order-by-clauses (map (fn [[direction field]]
-                                (let [field-name (if (= :aggregation (first field))
+        order-by-clauses (map (fn [order-clause]
+                                (let [direction (first order-clause)
+                                      field (first (clause-arguments order-clause))
+                                      field-name (if (= :aggregation (first field))
                                                    (:expression (aggregation-expression
-                                                                 (nth (:aggregation original-query) (second field))))
+                                                                 (referenced-aggregation original-query field)))
                                                    (resolve-field field))]
                                   (str field-name " " (name direction))))
                               order-by)]
@@ -510,20 +545,35 @@
       ;; Return the final Pinot query
       pinot-query))
 
-(defn mbql->native
-  "Transpile an MBQL (inner) query into a native form suitable for a Pinot DB."
+(defn- mbql5-stage
   [query]
-  ;; Metabase passes MBQL 5 to drivers. Convert its stages and clauses before using the Pinot compiler.
+  (let [stages (:stages query)
+        stage (last stages)
+        source-stage (when (< 1 (count stages)) (nth stages (- (count stages) 2)))
+        filters (:filters stage)]
+    (cond-> (assoc stage :settings (:settings query))
+      (and (= :mbql.stage/native (:lib/type source-stage))
+           (:native source-stage))
+      (assoc :source-query {:native (:native source-stage)})
+
+      (seq filters)
+      (assoc :filter (if (= 1 (count filters))
+                       (first filters)
+                       (into [:and {}] filters))))))
+
+(defn mbql->native
+  "Transpile an MBQL query into a native form suitable for a Pinot DB."
+  [query]
+  ;; Metabase 0.66 removed conversion back to legacy MBQL. Compile its MBQL 5 stage directly while
+  ;; retaining the legacy input path for the supported 0.63-0.65 runtimes and focused unit tests.
   (let [query (if (= :mbql/query (:lib/type query))
-                (lib.convert/->legacy-MBQL query)
-                query)
-        ;; Merge `:settings` into the inner query dict so the QP has access to it.
-        query (assoc (:query query) :settings (:settings query))]
-    (binding [*query*                           query]
+                (mbql5-stage query)
+                (assoc (:query query) :settings (:settings query)))]
+    (binding [*query* query]
       (try
         (build-pinot-query query)
         (catch Throwable e
           (throw (ex-info (tru "Error generating Pinot query")
                           {:type         qp.error-type/driver
                            :source-query query}
-                          e))))))) 
+                          e)))))))

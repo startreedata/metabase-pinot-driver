@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exercise a candidate driver JAR in a requested Metabase runtime against Pinot.
 
-Requires Python 3.9+, Java 25, and a Pinot controller with the baseballStats sample table.
+Requires Python 3.9+, Java 25, and a Pinot controller with baseballStats and airlineStats.
 Uses only Python's standard library. Credentials and the disposable H2 database are
 removed on exit; Metabase logs and query evidence remain in --output-dir.
 """
@@ -202,6 +202,13 @@ def main():
         require(int(total[0][0]) > 0, "baseballStats must contain sample rows")
         evidence["baseballStats_count"] = total[0][0]
         native("native-count", count_sql, total)
+
+        bucket = "DATETRUNC('day', DaysSinceEpoch, 'DAYS', 'UTC', 'MILLISECONDS')"
+        bucket_sql = (f"SELECT {bucket} AS day_bucket, COUNT(*) FROM airlineStats "
+                      f"GROUP BY {bucket} ORDER BY {bucket} ASC LIMIT 5")
+        buckets = pinot_rows(bucket_sql)
+        require(buckets, "airlineStats must contain temporal buckets")
+        native("native-day-buckets", bucket_sql, buckets)
 
         def field(name):
             return ["field", fields[name]["id"], {"base-type": fields[name]["base_type"]}]

@@ -74,8 +74,35 @@
                            :fields [[:field {} 1]]
                            :filters [[:>= {} [:field {} 2] 10]
                                      [:< {} [:field {} 2] 20]]
+                           :order-by [[:asc {} [:field {} 1]]]
                            :limit 5}]}]
-      (is (= "SELECT \"id\" FROM events WHERE (\"price\" >= 10 AND \"price\" < 20) LIMIT 5"
+      (is (= "SELECT \"id\" FROM events WHERE (\"price\" >= 10 AND \"price\" < 20) ORDER BY \"id\" asc LIMIT 5"
+             (get-in (qp/mbql->native query) [:query :sql]))))))
+
+(deftest mbql5-contains-filter
+  (with-redefs [qp.store/metadata-provider (:qp.store/metadata-provider redefine-metadata!)
+                lib.metadata/table (:lib.metadata/table redefine-metadata!)
+                lib.metadata/field (:lib.metadata/field redefine-metadata!)]
+    (let [query {:database 1
+                 :lib/type :mbql/query
+                 :stages [{:lib/type :mbql.stage/mbql
+                           :source-table 1
+                           :fields [[:field {} 1]]
+                           :filters [[:contains {} [:field {} 2] "O'Reilly"]]}]}]
+      (is (= "SELECT \"id\" FROM events WHERE \"price\" LIKE '%O''Reilly%'"
+             (get-in (qp/mbql->native query) [:query :sql]))))))
+
+(deftest mbql5-native-source-stage
+  (with-redefs [qp.store/metadata-provider (constantly {})
+                lib.metadata/table (fn [_ _] nil)
+                lib.metadata/field (fn [_ _] nil)]
+    (let [query {:database 1
+                 :lib/type :mbql/query
+                 :stages [{:lib/type :mbql.stage/native
+                           :native "SELECT * FROM my_custom_table"}
+                          {:lib/type :mbql.stage/mbql
+                           :fields [[:field {} "x"]]}]}]
+      (is (= "SELECT \"x\" FROM my_custom_table"
              (get-in (qp/mbql->native query) [:query :sql]))))))
 
 (deftest mbql5-aggregations-and-order-by-reference
