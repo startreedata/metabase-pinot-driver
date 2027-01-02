@@ -32,7 +32,7 @@ if [ -d "${PINOT_HOME}/apache-pinot-${PINOT_VERSION}-bin" ]; then
 else
     # Download the Pinot package
     if ! curl --fail --location --retry 3 --connect-timeout 30 "${DOWNLOAD_URL}" -o "${PINOT_HOME}/apache-pinot-${PINOT_VERSION}-bin.tar.gz"; then
-        curl --fail --location --retry 3 --connect-timeout 30 "${ARCHIVE_DOWNLOAD_URL}" -o "${PINOT_HOME}/apache-pinot-${PINOT_VERSION}-bin.tar.gz" || exit 1
+        curl --fail --location --retry 3 --retry-all-errors --retry-delay 10 --connect-timeout 30 "${ARCHIVE_DOWNLOAD_URL}" -o "${PINOT_HOME}/apache-pinot-${PINOT_VERSION}-bin.tar.gz" || exit 1
     fi
 
     # Extract the downloaded package
